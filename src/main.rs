@@ -77,27 +77,13 @@ fn kafka_config(config: &Config) -> Result<ClientConfig, TickerError> {
 }
 
 #[tokio::main]
-async fn main() -> Result<(), TickerError> {
+async fn main() {
     env_logger::init();
 
-    let matches = args();
-    let config = config(matches.get_one::<String>("config"))?;
-    let producer: FutureProducer = kafka_config(&config)?.create()?;
-    let id = Uuid::new_v4().to_string();
-
-    match producer
-        .send(
-            FutureRecord::to(&topic(&matches, &config)?)
-                .payload(&message(&id))
-                .key(&id),
-            Duration::from_secs(0),
-        )
-        .await
-    {
-        Ok(_) => Ok(()),
+    match send_to_kafka(&args()).await {
+        Ok(_) => (),
         Err(e) => {
-            error!("Error: {}", e.0);
-            Err(TickerError::from(e.0))
+            error!("Error: {}", e);
         }
     }
 }
@@ -115,6 +101,25 @@ fn minute() -> String {
         .duration_round(TimeDelta::minutes(1))
         .unwrap()
         .to_rfc3339_opts(Secs, true)
+}
+
+async fn send_to_kafka(matches: &ArgMatches) -> Result<(), TickerError> {
+    let config = config(matches.get_one::<String>("config"))?;
+    let producer: FutureProducer = kafka_config(&config)?.create()?;
+    let id = Uuid::new_v4().to_string();
+
+    match producer
+        .send(
+            FutureRecord::to(&topic(matches, &config)?)
+                .payload(&message(&id))
+                .key(&id),
+            Duration::from_secs(0),
+        )
+        .await
+    {
+        Ok(_) => Ok(()),
+        Err(e) => Err(TickerError::from(e.0)),
+    }
 }
 
 fn topic(matches: &ArgMatches, config: &Config) -> Result<String, TickerError> {
