@@ -1,6 +1,6 @@
 [package]
 name = "kafka-ticker"
-version = "1.0.1"
+version = "1.0.2"
 edition = "2024"
 description = "CLI put a ticker message on a Kafka topic"
 homepage = "https://github.com/wdonne/kafka-ticker"
@@ -13,12 +13,12 @@ exclude = ["*.iml"]
 [dependencies]
 rdkafka = { version = "0.39.0", features = ["cmake-build", "ssl-vendored", "static-linking",
     "curl-static"] }
-tokio = { version = "1.52.3", features = ["full"] }
-env_logger = "0.11.10"
-log = "0.4.31"
-clap = "4.6.1"
-uuid = { version = "1.23.2", features = ["v4"] }
-immutable-json = "1.1.1"
-chrono = "0.4.44"
-config = "0.15.23"
-thiserror = "2.0.18"
+tokio = { version = "1.53.1", features = ["full"] }
+env_logger = "0.11.11"
+log = "0.4.34"
+clap = "4.6.6"
+uuid = { version = "1.26.1", features = ["v4"] }
+immutable-json = "1.3.1"
+chrono = "0.4.45"
+config = "0.15.25"
+thiserror = "2.0.20"
