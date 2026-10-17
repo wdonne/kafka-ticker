@@ -72,3 +72,5 @@ The format of the configuration file can be anything described in [Rust Config](
 ## Docker
 
 Docker images can be found at [https://hub.docker.com/repository/docker/wdonne/kafka-ticker](https://hub.docker.com/repository/docker/wdonne/kafka-ticker).
+
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/wdonne/kafka-ticker)
