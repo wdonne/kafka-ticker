@@ -1,14 +1,13 @@
-use chrono::SecondsFormat::Secs;
-use chrono::{DurationRound, TimeDelta, Utc};
 use clap::{Arg, ArgMatches, Command};
 use config::{Config, ConfigError};
 use immutable_json::api::Value;
 use immutable_json::object::Object;
 use immutable_json::serde::to_value;
+use jiff::{Timestamp, Unit};
 use log::error;
+use rdkafka::ClientConfig;
 use rdkafka::error::KafkaError;
 use rdkafka::producer::{FutureProducer, FutureRecord};
-use rdkafka::ClientConfig;
 use std::collections::HashMap;
 use std::env;
 use std::time::Duration;
@@ -21,12 +20,14 @@ const ID: &str = "_id";
 const KAFKA: &str = "kafka";
 const TIME: &str = "time";
 const TOPIC: &str = "topic";
-const VERSION: &str = "1.0.0";
+const VERSION: &str = "1.0.3";
 
 #[derive(Error, Debug)]
 enum TickerError {
     #[error("Config error: {0}")]
     Config(#[from] ConfigError),
+    #[error("jiff error: {0}")]
+    Jiff(#[from] jiff::Error),
     #[error("Kafka error: {0}")]
     Kafka(#[from] KafkaError),
     #[error("{0}")]
@@ -88,19 +89,18 @@ async fn main() {
     }
 }
 
-fn message(id: &str) -> String {
-    to_value(&Value::Object(
-        Object::new().add_string(ID, id).add_string(TIME, &minute()),
+fn message(id: &str) -> Result<String, TickerError> {
+    Ok(to_value(&Value::Object(
+        Object::new()
+            .add_string(ID, id)
+            .add_string(TIME, &minute()?),
     ))
     .unwrap()
-    .to_string()
+    .to_string())
 }
 
-fn minute() -> String {
-    Utc::now()
-        .duration_round(TimeDelta::minutes(1))
-        .unwrap()
-        .to_rfc3339_opts(Secs, true)
+fn minute() -> Result<String, TickerError> {
+    Ok(Timestamp::now().round(Unit::Minute)?.to_string())
 }
 
 async fn send_to_kafka(matches: &ArgMatches) -> Result<(), TickerError> {
@@ -111,14 +111,14 @@ async fn send_to_kafka(matches: &ArgMatches) -> Result<(), TickerError> {
     match producer
         .send(
             FutureRecord::to(&topic(matches, &config)?)
-                .payload(&message(&id))
+                .payload(&message(&id)?)
                 .key(&id),
             Duration::from_secs(0),
         )
         .await
     {
         Ok(_) => Ok(()),
-        Err(e) => Err(TickerError::from(e.0)),
+        Err((e, _)) => Err(TickerError::from(e)),
     }
 }
 
